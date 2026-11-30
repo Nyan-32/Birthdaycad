@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang='ja'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+<title>バースデーカード</title>
+<style>
+body { font-family: sans-serif; background: #fff8e7; margin: 0; padding: 20px; text-align: center; }
+.card { position: relative; max-width: 420px; margin: 20px auto; background: #fff; border: 3px dashed #ff8fab; border-radius: 12px; padding: 20px; text-align: left; font-size: 1.1em; overflow: hidden; transition: background 0.3s; }
+.pattern { position: absolute; inset: 0; pointer-events: none; font-size: 28px; line-height: 60px; opacity: 0.25; word-break: break-all; overflow: hidden; user-select: none; }
+.card-text { position: relative; white-space: pre-wrap; }
+button { font-size: 1.1em; padding: 8px 16px; margin: 6px 4px 0 4px; }
+input, textarea, select { font-size: 1em; margin: 4px; padding: 4px; width: 280px; }
+</style>
+</head>
+<body>
+<h1>=== バースデーカード作成 ===</h1>
+<div>
+<input id='to' placeholder='送る相手の名前'><br>
+<input id='fromName' placeholder='あなたの名前'><br>
+<select id='design' onchange='changeColor()'>
+<option value='#ffe4e1|ケーキ|🎂'>1: ケーキ 🎂</option>
+<option value='#fff9c4|ほし|⭐'>2: ほし ⭐</option>
+<option value='#e1f5fe|ちょうちょ|🦋'>3: ちょうちょ 🦋</option>
+<option value='#fce4ec|花|🌸'>4: 花 🌸</option>
+<option value='#e8f5e9|ぷれぜんと|🎁'>5: ぷれぜんと 🎁</option>
+</select><br>
+<textarea id='msg' rows='3' placeholder='カードに書く文章（空のままだと標準のメッセージになるよ）'></textarea><br>
+<button onclick='makeCard()'>できあがり！</button>
+<button onclick='saveCard()'>カードを保存</button>
+<br>
+<label>友達のカードを開く：<input type='file' accept='.json' onchange='openCard(this)' style='width:auto'></label>
+</div>
+<div id='out' class='card' style='display:none'>
+<div id='pattern' class='pattern'></div>
+<div id='text' class='card-text'></div>
+</div>
+<script>
+var lastData = null;
+
+function getDesign() {
+  return document.getElementById('design').value.split('|');
+}
+
+function changeColor() {
+  var d = getDesign();
+  document.getElementById('out').style.background = d[0];
+  drawPattern(d[2]);
+}
+
+function drawPattern(mark) {
+  document.getElementById('pattern').textContent = (mark + ' ').repeat(300);
+}
+
+function showCard(to, fromName, d, msg) {
+  var border = '*'.repeat(30);
+  var out = document.getElementById('out');
+  out.style.background = d[0];
+  drawPattern(d[2]);
+  document.getElementById('text').textContent = [
+    border,
+    d[1] + 'のカード',
+    '',
+    to + ' へ',
+    '',
+    msg,
+    '',
+    'From: ' + fromName,
+    border
+  ].join('\n');
+  out.style.display = 'block';
+}
+
+function makeCard() {
+  var to = document.getElementById('to').value.trim() || 'ともだち';
+  var fromName = document.getElementById('fromName').value.trim() || 'わたし';
+  var d = getDesign();
+  var msg = document.getElementById('msg').value.trim() || 'お誕生日おめでとう！すてきな一年になりますように。';
+  lastData = { to: to, from: fromName, design: d[1], color: d[0], mark: d[2], message: msg };
+  showCard(to, fromName, d, msg);
+}
+
+function saveCard() {
+  if (!lastData) {
+    alert('先に「できあがり！」を押してね');
+    return;
+  }
+  var stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  var blob = new Blob([JSON.stringify(lastData, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'card_' + lastData.to + '_' + stamp + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function openCard(input) {
+  var file = input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    try {
+      var data = JSON.parse(reader.result);
+      showCard(data.to, data.from, [data.color, data.design, data.mark], data.message);
+    } catch (e) {
+      alert('このファイルはカードとして開けなかったよ');
+    }
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+
+changeColor();
+</script>
+</body>
+</html>
